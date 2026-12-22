@@ -2,10 +2,10 @@
 name: Build Calculator APK
 
 on:
-  workflow_dispatch:
   push:
     branches:
       - main
+  workflow_dispatch:
 
 jobs:
   build:
@@ -15,16 +15,13 @@ jobs:
       - name: Checkout
         uses: actions/checkout@v4
 
-      - name: Setup Java
-        uses: actions/setup-java@v4
-        with:
-          distribution: temurin
-          java-version: '17'
-
       - name: Setup Flutter
         uses: subosito/flutter-action@v2
         with:
           channel: stable
+
+      - name: Create Android Project
+        run: flutter create --platforms=android --org com.xkarankumar .
 
       - name: Install dependencies
         run: flutter pub get
@@ -37,3 +34,4 @@ jobs:
         with:
           name: Calculator-Smart-APK
           path: build/app/outputs/flutter-apk/app-release.apk
+
