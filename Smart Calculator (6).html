@@ -1,0 +1,857 @@
+<!DOCTYPE html>
+<html lang="hi" data-theme="light">
+<head>
+<meta charset="utf-8">
+<title>Smart Calculator</title>
+<meta name="claude:search" content="A smart calculator web app. Type a full expression like 2+3*4 or sqrt(16)+10% and see the live result before pressing equals. Has scientific functions, degree/radian toggle, answer reuse, history, and keyboard support. Business section with ready calculators for shops (kirana, mobile repair, medical, jewellery, dairy and more) and a GST bill maker that can send bills by SMS. Mobile number sign-up, permanent history. Light and dark mode.">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<style>
+:root{--bg:#f3f4f6;--card:#fff;--text:#111827;--muted:#6b7280;--key:#f3f4f6;--key2:#e5e7eb;--accent:#4f46e5;--accent-t:#fff;--op:#eef2ff;--op-t:#4338ca;--err:#dc2626;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px);color-scheme:light}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#0f172a;--card:#1e293b;--text:#f1f5f9;--muted:#94a3b8;--key:#334155;--key2:#475569;--accent:#6366f1;--op:#312e81;--op-t:#c7d2fe;--err:#f87171;color-scheme:dark}}
+:root[data-theme="dark"]{--bg:#0f172a;--card:#1e293b;--text:#f1f5f9;--muted:#94a3b8;--key:#334155;--key2:#475569;--accent:#6366f1;--op:#312e81;--op-t:#c7d2fe;--err:#f87171;color-scheme:dark}
+*{box-sizing:border-box}
+html{scroll-padding-top:env(safe-area-inset-top,0px)}
+body{margin:0;background:var(--bg);color:var(--text);font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;min-height:100vh;display:flex;justify-content:center;padding:16px}
+.app{width:100%;max-width:520px;background:var(--card);border-radius:28px;padding:20px;box-shadow:0 8px 30px rgba(0,0,0,.12);align-self:flex-start}
+.top{display:flex;justify-content:space-between;align-items:center;margin-bottom:8px}
+.pill{border:0;background:var(--key);color:var(--text);padding:6px 12px;border-radius:999px;font-size:13px;cursor:pointer}
+.screen{background:var(--bg);border-radius:16px;padding:18px 18px;text-align:right;min-height:150px}
+#expr{width:100%;border:0;background:transparent;color:var(--text);font-size:42px;text-align:right;outline:none;font-family:inherit}
+#live{color:var(--muted);font-size:28px;min-height:38px;overflow-wrap:anywhere}
+#live.err{color:var(--err);font-size:14px}
+.keys{display:grid;grid-template-columns:repeat(5,1fr);gap:10px;margin-top:16px}
+.keys button{border:0;border-radius:18px;padding:22px 0;font-size:24px;background:var(--key);color:var(--text);cursor:pointer;font-family:inherit}
+.keys button:active{filter:brightness(1.35)}
+.keys .op{background:var(--op);color:var(--op-t)}
+.keys .eq{background:var(--accent);color:var(--accent-t)}
+.keys .fn{font-size:18px;color:var(--muted)}
+.hist{margin-top:14px}
+.hist h3{margin:0 0 6px;font-size:13px;color:var(--muted);display:flex;justify-content:space-between;font-weight:600}
+.hist h3 button{border:0;background:none;color:var(--accent);cursor:pointer;font-size:13px}
+.hist ul{list-style:none;margin:0;padding:0;max-height:150px;overflow-y:auto}
+.hist li{padding:8px 10px;border-radius:10px;cursor:pointer;font-size:14px;display:flex;justify-content:space-between;gap:8px}
+.hist li:hover{background:var(--key)}
+.hist li span:first-child{color:var(--muted);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.tabs{display:flex;gap:6px;margin-bottom:12px}
+.tabs button{flex:1;border:0;background:var(--key);color:var(--muted);padding:12px 2px;border-radius:14px;font-size:14px;white-space:nowrap;cursor:pointer;font-family:inherit}
+.tabs button.on{background:var(--accent);color:var(--accent-t)}
+.hint{color:var(--muted);font-size:13px;margin:4px 0 10px}
+.chips{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.chips button{border:0;background:var(--key);color:var(--text);border-radius:14px;padding:12px 8px;font-size:13px;cursor:pointer;display:flex;flex-direction:column;align-items:center;gap:4px;font-family:inherit;text-align:center}
+.chips button span{font-size:24px}
+h2{font-size:18px;margin:12px 0}
+.form label{display:block;font-size:12px;color:var(--muted);margin-bottom:10px}
+.form input,.form select,.in,.irow input,textarea{width:100%;margin-top:4px;padding:10px 12px;border:1px solid var(--key2);border-radius:12px;background:var(--bg);color:var(--text);font-size:16px;font-family:inherit}
+.out{background:var(--bg);border-radius:16px;padding:6px 14px;margin:8px 0}
+.row{display:flex;justify-content:space-between;gap:8px;padding:8px 0;font-size:14px;border-bottom:1px solid var(--key2)}
+.row:last-child{border:0}
+.row.tot{font-size:18px;font-weight:700;color:var(--accent)}
+.irow{display:grid;grid-template-columns:2fr 1fr 1fr auto;gap:6px;margin-bottom:6px;align-items:center}
+.irow input{margin:0;padding:9px 8px;font-size:14px}
+.x{border:0;background:none;color:var(--err);font-size:16px;cursor:pointer}
+textarea{font-size:13px;resize:none;margin:8px 0}
+.big{width:100%;padding:12px;background:var(--accent);color:var(--accent-t)}
+#reg{position:fixed;inset:0;background:var(--bg);z-index:50;display:flex;align-items:center;justify-content:center;padding:20px;overflow:auto}
+#reg[hidden]{display:none}
+#reg .box{background:var(--card);border-radius:24px;padding:22px;width:100%;max-width:360px;box-shadow:0 8px 30px rgba(0,0,0,.12)}
+#reg h2{margin:0 0 4px}
+#reg .msg{color:var(--err);font-size:13px;min-height:18px}
+.acts{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:8px 0}
+.acts a,.acts button{display:block;text-align:center;text-decoration:none;border:0;border-radius:12px;padding:11px 4px;font-size:14px;cursor:pointer;background:var(--accent);color:var(--accent-t);font-family:inherit}
+.acts .alt{background:var(--key);color:var(--text)}
+.bh{list-style:none;margin:6px 0 0;padding:0;max-height:220px;overflow-y:auto}
+.bh li{padding:9px 10px;border-radius:10px;cursor:pointer;font-size:13px;display:flex;justify-content:space-between;gap:8px}
+.bh li:hover{background:var(--key)}
+#st{cursor:pointer}
+#intro{position:fixed;inset:0;z-index:100;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;background:linear-gradient(135deg,#312e81,#6d28d9 55%,#db2777);color:#fff;overflow:hidden;transition:opacity .6s,transform .6s;cursor:pointer}
+#intro.out{opacity:0;transform:scale(1.08);pointer-events:none}
+#ifl i{position:absolute;bottom:-50px;font-style:normal;font-weight:700;color:rgba(255,255,255,.28);animation:rise 3.2s ease-in infinite}
+.ilogo{width:100px;height:100px;border-radius:28px;background:rgba(255,255,255,.18);display:grid;grid-template-columns:repeat(3,1fr);gap:7px;padding:17px;box-shadow:0 12px 40px rgba(0,0,0,.35);animation:pop .8s cubic-bezier(.3,1.6,.5,1) both}
+.ilogo b{background:#fff;border-radius:7px;opacity:0;animation:dot .4s ease forwards;animation-delay:calc(.35s + var(--i)*.07s)}
+.ilogo b:last-child{background:#fbbf24}
+#intro h1{margin:6px 0 0;font-size:28px;letter-spacing:.5px;animation:up .8s ease .9s both}
+.isub{font-size:14px;opacity:.85;animation:up .8s ease 1.2s both}
+.iname{font-size:22px;font-weight:700;color:#fde68a;text-align:center;padding:0 16px;animation:up .8s ease 1.1s both}
+.ksum{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-bottom:12px}
+.kc{border-radius:14px;padding:10px 6px;text-align:center;background:var(--bg)}
+.kc small{display:block;color:var(--muted);font-size:11px;margin-bottom:2px}
+.kc b{font-size:15px;overflow-wrap:anywhere}
+.kc.u b,.red{color:var(--err)}
+.kc.j b,.grn{color:#16a34a}
+.kc.b{background:var(--op)}
+.acts .kred{background:#dc2626;color:#fff}
+.acts .kgrn{background:#16a34a;color:#fff}
+.kcard{background:var(--bg);border-radius:14px;padding:10px 12px;margin-top:8px}
+.ktop{display:flex;justify-content:space-between;gap:8px;cursor:pointer;align-items:center}
+.kbal{font-weight:700;font-size:15px;text-align:right}
+.ksub{font-size:12px;color:var(--muted);margin-top:3px}
+.kr{display:flex;justify-content:space-between;gap:8px;font-size:12.5px;padding:6px 0;border-top:1px dashed var(--key2)}
+#bo{display:none}
+.hid{position:absolute;left:-9999px;height:1px;opacity:0}
+.paper{background:#fff;color:#111;border-radius:6px;padding:16px 14px;margin:12px 0;box-shadow:0 4px 18px rgba(0,0,0,.18);font-family:"Courier New",ui-monospace,monospace;font-size:12.5px;border-top:6px solid var(--accent)}
+.paper .ih{text-align:center;border-bottom:2px dashed #555;padding-bottom:8px}
+.paper .ishop{font-size:18px;font-weight:700;text-transform:uppercase;overflow-wrap:anywhere}
+.paper .itag{margin-top:4px;font-weight:700;letter-spacing:1px;font-size:11px}
+.paper .im,.paper .ic{display:flex;justify-content:space-between;gap:8px;padding:6px 0;border-bottom:1px dashed #999}
+.paper .tr{display:grid;grid-template-columns:20px 1fr 34px 52px 64px;gap:4px;padding:4px 0;align-items:start}
+.paper .tr span{overflow-wrap:anywhere}
+.paper .tr span:nth-child(n+3){text-align:right}
+.paper .th{font-weight:700;border-top:1px solid #111;border-bottom:1px solid #111;margin-top:4px}
+.paper .tt{display:flex;justify-content:space-between;padding:3px 0}
+.paper .gt{font-size:17px;font-weight:700;border-top:2px dashed #555;border-bottom:2px dashed #555;margin-top:6px;padding:7px 0}
+.paper .ft{text-align:center;margin-top:10px;font-size:11px;color:#444}
+.iname:empty{display:none}
+.ibar{width:170px;height:4px;border-radius:4px;background:rgba(255,255,255,.25);overflow:hidden;margin-top:10px}
+.ibar span{display:block;height:100%;background:#fff;transform-origin:left;animation:fill 2.5s linear both}
+@keyframes bgm{0%,100%{background-position:0 50%}50%{background-position:100% 50%}}
+@keyframes rise{0%{transform:translateY(0) rotate(0);opacity:0}15%{opacity:1}100%{transform:translateY(-110vh) rotate(40deg);opacity:0}}
+@keyframes pop{from{transform:scale(0) rotate(-25deg)}to{transform:scale(1) rotate(0)}}
+@keyframes flt{0%,100%{transform:translateY(0)}50%{transform:translateY(-9px)}}
+@keyframes dot{from{opacity:0;transform:scale(.3)}to{opacity:1;transform:scale(1)}}
+@keyframes up{from{opacity:0;transform:translateY(20px)}to{opacity:1;transform:none}}
+@keyframes fill{from{transform:scaleX(0)}to{transform:scaleX(1)}}
+@media (prefers-reduced-motion:reduce){#intro,#intro *,.app{animation-duration:.01s!important;animation-iteration-count:1!important;animation-delay:0s!important}}
+/* iOS style */
+body{font-family:-apple-system,BlinkMacSystemFont,"SF Pro Display","Helvetica Neue",Helvetica,Arial,Roboto,sans-serif}
+.tabs{background:var(--key);padding:3px;border-radius:12px;gap:2px}
+.tabs button{background:transparent;color:var(--muted);border-radius:10px;padding:9px 2px;font-weight:500}
+.tabs button.on{background:var(--card);color:var(--text);box-shadow:0 1px 4px rgba(0,0,0,.25)}
+#p-calc{--card:#000;--bg:#000;--text:#fff;--muted:#8e8e93;--key:#1c1c1e;--key2:#2c2c2e;background:#000;color:#fff;border-radius:28px;padding:14px 14px 18px}
+.screen{background:transparent;padding:4px 8px;min-height:130px;display:flex;flex-direction:column;justify-content:flex-end}
+#expr{font-size:54px;font-weight:300;color:#fff;letter-spacing:-1px}
+#expr::placeholder{color:#fff;opacity:1}
+#live{color:#8e8e93;font-size:26px;font-weight:300}
+.keys{gap:12px;margin-top:10px}
+.keys button{aspect-ratio:1/1;padding:0;border-radius:50%;font-size:28px;font-weight:400;background:#333;color:#fff;display:flex;align-items:center;justify-content:center}
+.keys .fn{background:#212121;color:#fff;font-size:19px}
+.keys .fn:nth-child(-n+5){background:#a5a5a5;color:#000;font-size:26px}
+.keys .op,.keys .eq{background:#ff9f0a;color:#fff;font-size:30px}
+.hist h3 button{color:#ff9f0a}
+/* white theme + bottom tab bar */
+body{background:#fff;padding-bottom:calc(88px + env(safe-area-inset-bottom,0px))}
+.app{box-shadow:none;padding:4px}
+.top{gap:8px}
+#st{flex:1;text-align:right}
+.tabs{position:fixed;left:0;right:0;bottom:0;margin:0 auto;width:100%;max-width:520px;z-index:20;display:flex;gap:0;padding:6px 8px calc(6px + env(safe-area-inset-bottom,0px));background:#fff;border-top:1px solid #e5e5ea;border-radius:20px 20px 0 0}
+.tabs button{flex:1;display:flex;flex-direction:column;align-items:center;gap:2px;background:transparent;color:#8e8e93;padding:4px 0;border-radius:10px;font-size:11px;font-weight:500;box-shadow:none}
+.tabs button .ti{font-size:22px;line-height:1.15}
+.tabs button small{font-size:11px}
+.tabs button:not(.on) .ti{opacity:.55}
+.tabs button.on{background:transparent;color:#ff9f0a;box-shadow:none}
+#p-calc{--card:#fff;--bg:#fff;--text:#000;--muted:#8e8e93;--key:#f2f2f7;--key2:#e5e5ea;background:transparent;color:#000;padding:0}
+#expr{color:#000}
+#expr::placeholder{color:#000}
+.keys button{background:#e8e8ed;color:#000}
+.keys .fn{background:#f2f2f7;color:#000}
+.keys .fn:nth-child(-n+5){background:#d1d1d6;color:#000}
+.keys .op,.keys .eq{background:#ff9f0a;color:#fff}
+.screen{min-height:110px}
+.keys{margin-top:8px}
+.hist{margin-bottom:12px}
+@media (max-height:720px){.keys{gap:8px}.keys button{aspect-ratio:1/.8;border-radius:999px;font-size:24px}.screen{min-height:80px}#expr{font-size:44px}}
+.paper{position:relative}
+.stamp{position:absolute;right:18px;bottom:62px;transform:rotate(-14deg);border:3px solid;padding:2px 12px;font-weight:800;font-size:22px;letter-spacing:2px;opacity:.75;pointer-events:none}
+.stamp.paid{color:#16a34a;border-color:#16a34a}
+.stamp.due{color:#dc2626;border-color:#dc2626}
+.shr{width:100%;padding:14px;border:0;border-radius:14px;background:#ff9f0a;color:#fff;font-size:16px;font-weight:600;font-family:inherit;margin-top:8px;cursor:pointer}
+.tick{overflow:hidden;background:#0b0f19;border-radius:10px;margin-bottom:12px;white-space:nowrap}
+.trk{display:inline-block;padding:9px 0;animation:tk 30s linear infinite}
+.trk span{display:inline-block;margin:0 16px;font-size:12px;font-weight:600;color:#e5e7eb}
+.trk .g{color:#22c55e}
+.trk .r{color:#ef4444}
+@keyframes tk{from{transform:translateX(0)}to{transform:translateX(-50%)}}
+.dh small{color:var(--muted);font-weight:600;letter-spacing:.5px;font-size:11px}
+.dv{font-size:34px;font-weight:700;letter-spacing:-.5px}
+.dchg{font-size:14px;font-weight:600;margin-bottom:4px}
+#dsvg{width:100%;height:auto;display:block;margin:6px 0}
+.chips2{display:flex;gap:8px;margin-bottom:12px}
+.chips2 button{flex:1;border:0;border-radius:10px;padding:8px 0;background:var(--key);color:var(--muted);font-weight:600;font-size:13px;font-family:inherit;cursor:pointer}
+.chips2 button.on{background:#0b0f19;color:#fff}
+.dgrid{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.dcard{background:var(--bg);border-radius:14px;padding:12px;border:1px solid var(--key2)}
+.dcard small{color:var(--muted);font-size:11px;font-weight:600;display:block}
+.dcard b{display:block;font-size:19px;margin:2px 0}
+.dcard span{font-size:13px;font-weight:600}
+.up{color:#16a34a}
+.dn{color:#dc2626}
+.dt{font-size:12px;color:var(--muted);margin:18px 0 6px;font-weight:600;letter-spacing:.5px}
+.dr{display:flex;justify-content:space-between;font-size:14px}
+.bar{height:10px;border-radius:6px;background:var(--key);overflow:hidden;margin:4px 0 10px}
+.bar i{display:block;height:100%;border-radius:6px}
+.wl{display:flex;justify-content:space-between;align-items:center;gap:8px;padding:10px 4px;border-bottom:1px solid var(--key2)}
+.wl .nm{font-weight:600}
+.wl small{display:block;color:var(--muted);font-size:11px}
+.pill2{padding:4px 10px;border-radius:8px;font-weight:700;font-size:13px;color:#fff;white-space:nowrap}
+.pill2.g{background:#16a34a}
+.pill2.r{background:#dc2626}
+@media (prefers-reduced-motion:reduce){.trk{animation:none}}
+/* app shell: tabs always at the bottom of the screen */
+html,body{height:100%;overflow:hidden}
+body{display:flex;flex-direction:column;align-items:stretch;justify-content:flex-start;padding:0;min-height:0;height:100%;height:100dvh}
+.app{flex:1 1 auto;min-height:0;overflow-y:auto;overscroll-behavior:contain;width:100%;max-width:520px;margin:0 auto;align-self:center;padding:12px 12px 20px}
+.tabs{position:static;flex:none;margin:0 auto;border-radius:0}
+#lock{position:fixed;inset:0;z-index:90;background:#fff;display:flex;align-items:center;justify-content:center;padding:20px;overflow:auto}
+#lock[hidden]{display:none}
+.lbox{width:100%;max-width:320px;text-align:center}
+.lic{font-size:40px}
+#lock h2{margin:6px 0 4px;font-size:22px}
+.lmsg{min-height:36px;font-size:13px;color:var(--muted);margin-bottom:10px}
+.lmsg.err{color:var(--err)}
+.dots{display:flex;gap:16px;justify-content:center;margin:6px 0 22px}
+.dots i{width:14px;height:14px;border-radius:50%;border:2px solid #111;display:block}
+.dots i.on{background:#111}
+.dots.shake{animation:shk .4s}
+@keyframes shk{0%,100%{transform:translateX(0)}25%{transform:translateX(-10px)}75%{transform:translateX(10px)}}
+.pad{display:grid;grid-template-columns:repeat(3,1fr);gap:14px;justify-items:center}
+.pad button{width:72px;height:72px;border-radius:50%;border:0;background:#e8e8ed;color:#000;font-size:28px;font-family:inherit;cursor:pointer}
+.pad button:active{filter:brightness(.85)}
+.pad .nb{background:transparent}
+.lnk{margin-top:18px;border:0;background:none;color:#ff9f0a;font-size:14px;cursor:pointer;font-family:inherit}
+#ifl i,.ilogo,.trk,.ibar span{will-change:transform}
+@media (max-width:480px){#ifl i:nth-child(n+9){display:none}}
+#sh-bg{position:fixed;inset:0;background:rgba(0,0,0,.35);z-index:60;opacity:0;touch-action:none}
+#sheet{position:fixed;left:0;right:0;bottom:0;margin:0 auto;max-width:520px;max-height:78dvh;background:#fff;border-radius:22px 22px 0 0;z-index:61;box-shadow:0 -8px 30px rgba(0,0,0,.18);display:flex;flex-direction:column;padding-bottom:env(safe-area-inset-bottom,0px)}
+#sh-bg[hidden],#sheet[hidden]{display:none}
+#shh{padding:10px 0 12px;touch-action:none;cursor:grab;flex:none}
+.grab{width:40px;height:5px;border-radius:3px;background:#c7c7cc;margin:0 auto}
+.sbody{overflow-y:auto;padding:0 16px 16px;flex:1;min-height:0;overscroll-behavior:contain}
+#hist:empty::before{content:"Abhi koi history nahi";color:#8e8e93;font-size:14px;display:block;padding:10px 4px}
+.hist li,.bh li,.kcard,.wl{content-visibility:auto;contain-intrinsic-size:auto 56px}
+#sheet:focus{outline:none}
+@keyframes fin{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:none}}
+.fin{animation:fin .18s ease-out}
+@keyframes flash{from{background:#ffe3a3}}
+.flash{animation:flash 1.1s ease-out}
+@media (prefers-reduced-motion:reduce){.fin,.flash{animation:none}}
+@keyframes rise2{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:none}}
+.rise{animation:rise2 .15s ease-out}
+.shk{animation:shk .3s}
+.chk{position:fixed;left:50%;top:42%;width:92px;height:92px;margin:-46px 0 0 -46px;z-index:70;pointer-events:none;animation:chkp 1s ease-out forwards}
+.chk svg{width:100%;height:100%;display:block;filter:drop-shadow(0 4px 12px rgba(0,0,0,.2))}
+.chk circle{fill:#fff;stroke:#16a34a;stroke-width:3}
+.chk path{fill:none;stroke:#16a34a;stroke-width:4;stroke-linecap:round;stroke-linejoin:round;stroke-dasharray:40;stroke-dashoffset:40;animation:chkd .4s .15s ease-out forwards}
+@keyframes chkp{0%{opacity:0;transform:scale(.6)}20%{opacity:1;transform:scale(1)}80%{opacity:1}100%{opacity:0}}
+@keyframes chkd{to{stroke-dashoffset:0}}
+.cl{stroke-dasharray:1}
+.drawing .cl{animation:cdraw .5s ease-out both}
+.drawing .ca{animation:cfade .4s .3s ease-out both}
+.drawing .cd{animation:cfade .2s .45s ease-out both}
+@keyframes cdraw{from{stroke-dashoffset:1}to{stroke-dashoffset:0}}
+@keyframes cfade{from{opacity:0}to{opacity:1}}
+@media (prefers-reduced-motion:reduce){.rise,.shk,.drawing .cl,.drawing .ca,.drawing .cd{animation:none}.chk{animation:none}.chk path{animation:none;stroke-dashoffset:0}}
+</style>
+</head>
+<body>
+<div class="app">
+  <div id="p-calc">
+  <div class="top">
+    <button class="pill" id="mode">DEG</button><button class="pill" id="hbtn">🕘 History</button>
+    <span id="st" style="font-size:12px;color:var(--muted);display:none">Smart Calculator</span><button class="pill" id="sti" aria-label="Info">⋯</button>
+  </div>
+  <div class="screen">
+    <input id="expr" inputmode="none" autocomplete="off" placeholder="0" aria-label="Expression">
+    <div id="live"></div>
+  </div>
+  <div class="keys" id="keys"></div>
+  <div class="hist">
+    <h3>History <button id="bk">⬇️ Backup</button></h3>
+    <ul id="hist"></ul>
+  </div>
+  </div>
+  <div id="p-biz" hidden></div>
+  <div id="p-bill" hidden></div>
+<div id="p-khata" hidden></div>
+<div id="p-dash" hidden></div>
+</div>
+<div class="tabs" id="tabs"></div>
+<div id="sh-bg" hidden></div><div id="sheet" hidden role="dialog" aria-modal="true" aria-label="Calculator history" tabindex="-1"><div id="shh"><div class="grab"></div></div><div class="sbody" id="sbody"></div></div>
+<div id="lock" hidden><div class="lbox"><div class="lic">🔒</div><h2 id="lt">PIN daalo</h2><div class="lmsg" id="lm"></div><div class="dots" id="ld"><i></i><i></i><i></i><i></i></div><div class="pad" id="lp"></div><button class="lnk" id="lf">PIN bhul gaye?</button></div></div>
+<div id="intro"><div id="ifl"></div><div class="ilogo"><b style="--i:0"></b><b style="--i:1"></b><b style="--i:2"></b><b style="--i:3"></b><b style="--i:4"></b><b style="--i:5"></b><b style="--i:6"></b><b style="--i:7"></b><b style="--i:8"></b></div><h1>Smart Calculator</h1><div class="iname" id="iname"></div><div class="isub">Dukaan ka digital saathi</div><div class="ibar"><span></span></div></div>
+<div id="reg" hidden><div class="box"><h2>🙏 Register karo</h2><p class="hint">Mobile number se apna account banao. Calculator aur bill ki history hamesha save rahegi. Number ki OTP verification abhi nahi hoti. Naam aur number ek baar register hone ke baad badal nahi sakte.</p><div class="form"><label>Aapka naam<input id="rn" autocomplete="name"></label><label>Dukaan / Business ka naam (optional)<input id="rs"></label><label>Mobile number (10 digit)<input id="rp" inputmode="numeric" maxlength="10" placeholder="9876543210" autocomplete="tel"></label></div><div class="msg" id="rm"></div><button class="pill big" id="rb">Register</button></div></div>
+<script>
+const keysOld=[
+['AC','fn','clear'],['(','fn','('],[')','fn',')'],['%','fn','%'],['⌫','fn','back'],
+['sin','fn','sin('],['cos','fn','cos('],['tan','fn','tan('],['√','fn','sqrt('],['^','op','^'],
+['log','fn','log('],['ln','fn','ln('],['π','fn','pi'],['Ans','fn','ans'],['÷','op','/'],
+['7','','7'],['8','','8'],['9','','9'],['×','op','*'],['−','op','-'],
+['4','','4'],['5','','5'],['6','','6'],['+','op','+'],['=','eq','eq'],
+['1','','1'],['2','','2'],['3','','3'],['0','','0'],['.','','.']
+];
+const $=id=>document.getElementById(id);
+const ex=$('expr'),live=$('live'),kb=$('keys'),hl=$('hist');
+let deg=true,ans=0,hist=[];
+try{hist=JSON.parse(localStorage.getItem('calc-hist')||'[]')}catch(e){hist=[]}
+
+const keys=[
+['AC','fn','clear'],['(','fn','('],[')','fn',')'],['%','fn','%'],['⌫','fn','back'],
+['sin','fn','sin('],['cos','fn','cos('],['tan','fn','tan('],['√','fn','sqrt('],['÷','op','/'],
+['7','','7'],['8','','8'],['9','','9'],['^','fn','^'],['×','op','*'],
+['4','','4'],['5','','5'],['6','','6'],['log','fn','log('],['−','op','-'],
+['1','','1'],['2','','2'],['3','','3'],['ln','fn','ln('],['+','op','+'],
+['0','','0'],['.','','.'],['π','fn','pi'],['Ans','fn','ans'],['=','eq','eq']
+];
+keys.forEach(([l,c,v])=>{
+  const b=document.createElement('button');b.textContent=l;if(c)b.className=c;
+  b.onclick=()=>press(v);kb.appendChild(b);
+});
+
+function press(v){
+  ex.focus();
+  if(v==='clear'){ex.value='';}
+  else if(v==='back'){ex.value=ex.value.slice(0,-1);}
+  else if(v==='eq'){commit();return}
+  else{
+    if(/^[+*/^]$/.test(v)&&!ex.value&&ans!==undefined)ex.value='ans';
+    ex.value+=v;
+  }
+  update();
+}
+
+function evaluate(s){
+  s=s.toLowerCase().replace(/[×]/g,'*').replace(/[÷]/g,'/').replace(/[−–]/g,'-').replace(/π/g,'pi').replace(/√/g,'sqrt').replace(/\s+/g,'');
+  if(!s)return null;
+  const rest=s.replace(/\b(sin|cos|tan|sqrt|log|ln|abs|pi|ans|e)\b/g,'');
+  if(!/^[\d+\-*/().^%]*$/.test(rest))throw new Error('Invalid input');
+  // 50+10% -> 50+50*10/100 ; otherwise n% -> n/100
+  s=s.replace(/(\d+(?:\.\d+)?)([+-])(\d+(?:\.\d+)?)%/g,'$1$2($1*$3/100)');
+  s=s.replace(/(\d+(?:\.\d+)?)%/g,'($1/100)');
+  s=s.replace(/\^/g,'**').replace(/(\d)(\(|pi|ans|e\b|sin|cos|tan|sqrt|log|ln)/g,'$1*$2').replace(/\)(\d|\()/g,')*$1');
+  let open=(s.match(/\(/g)||[]).length-(s.match(/\)/g)||[]).length;
+  while(open-->0)s+=')';
+  const k=deg?Math.PI/180:1;
+  const f=new Function('sin','cos','tan','sqrt','log','ln','abs','pi','ans','e','"use strict";return ('+s+')');
+  const r=f(x=>Math.sin(x*k),x=>Math.cos(x*k),x=>Math.tan(x*k),Math.sqrt,Math.log10,Math.log,Math.abs,Math.PI,ans,Math.E);
+  if(typeof r!=='number'||!isFinite(r))throw new Error('Cannot calculate');
+  return r;
+}
+const fmt=n=>{const r=+n.toPrecision(12);return Math.abs(r)>=1e15||(Math.abs(r)<1e-9&&r!==0)?r.toExponential(6):String(r)};
+
+function update(){
+  live.className='';
+  try{const r=evaluate(ex.value);live.textContent=r===null?'':'= '+fmt(r)}
+  catch(e){live.textContent=ex.value?'…':'';}
+}
+function commit(){
+  try{
+    const r=evaluate(ex.value);if(r===null)return;
+    const t=fmt(r);hist.unshift({e:ex.value,r:t,t:Date.now()});save();
+    ans=r;ex.value=t;live.textContent='';ex.classList.remove('rise');void ex.offsetWidth;ex.classList.add('rise');renderHist();
+  }catch(e){live.className='err';live.textContent=e.message}
+}
+function save(){persist('calc')}
+function renderHist(){
+  hl.innerHTML='';
+  hist.slice(0,100).forEach(h=>{
+    const li=document.createElement('li');
+    li.innerHTML='<span></span><b></b>';
+    li.children[0].textContent=h.e;li.children[1].textContent='= '+h.r;
+    li.onclick=()=>{ex.value=h.r;update()};
+    hl.appendChild(li);
+  });
+}
+ex.addEventListener('input',update);
+ex.addEventListener('keydown',e=>{if(e.key==='Enter'){e.preventDefault();commit()}});
+$('mode').onclick=()=>{deg=!deg;$('mode').textContent=deg?'DEG':'RAD';update()};
+$('bk').onclick=()=>backup();
+renderHist();
+
+/* ---------- Account + permanent storage ---------- */
+let profile=null,bills=[],dbx=null,cloudReady=false,uid=null,cloudBad=false,chain=Promise.resolve(),cl='📱 Is phone par save';
+try{profile=JSON.parse(localStorage.getItem('calc-profile')||'null')}catch(e){}
+let khata=[];try{khata=JSON.parse(localStorage.getItem('calc-khata')||'[]')}catch(e){}
+try{bills=JSON.parse(localStorage.getItem('calc-bills')||'[]')}catch(e){}
+hist.forEach((h,i)=>{if(!h.t)h.t=Date.now()-i});
+function st(m){if(m)cl=m;$('st').textContent=(profile?'🔒 '+profile.name+' · ':'')+cl}
+const dk=t=>new Date(t).toISOString().slice(0,10);
+function saveLocal(){try{localStorage.setItem('calc-hist',JSON.stringify(hist));localStorage.setItem('calc-bills',JSON.stringify(bills));localStorage.setItem('calc-khata',JSON.stringify(khata));localStorage.setItem('calc-profile',JSON.stringify(profile))}catch(e){}}
+function persist(kind){
+ saveLocal();
+ if(!dbx||cloudBad||!cloudReady)return;
+ chain=chain.then(async()=>{try{
+  const base='data/users/'+uid;
+  if(kind==='profile'){await dbx.doc(base+'/profile').set(profile)}
+  else if(kind==='pin'){await dbx.doc(base+'/pin').set(pin)}
+  else{const arr=kind==='bills'?bills:kind==='khata'?khata:hist;if(!arr.length)return;const k=dk(arr[0].t);await dbx.doc(base+'/lists/'+kind+'/'+k).set({items:arr.filter(x=>dk(x.t)===k)})}
+ }catch(e){cloudBad=true;st('📱 Sirf is phone par save')}});
+}
+async function cloudLoad(){
+ const base='data/users/'+uid;
+ const ps=await dbx.doc(base+'/profile').get();
+ if(ps.exists){profile=ps.data();saveLocal();gate()}
+ else if(profile&&!ps.exists)await dbx.doc(base+'/profile').set(profile);
+ const pd=await dbx.doc(base+'/pin').get();
+ if(pd.exists){pin=pd.data();savePin()}else if(pin)await dbx.doc(base+'/pin').set(pin);
+ lockCheck();
+ for(const kind of ['calc','bills','khata']){
+  const arr=kind==='bills'?bills:kind==='khata'?khata:hist,key=x=>x.t+'|'+(x.e||x.name||x.c||'');
+  const s=await dbx.collection(base+'/lists/'+kind).get();
+  const m=new Map(arr.map(x=>[key(x),x])),cnt={};
+  s.docs.forEach(dc=>{const it=(dc.data()||{}).items||[];cnt[dc.id]=it.length;it.forEach(x=>{if(!m.has(key(x)))m.set(key(x),x)})});
+  const all=[...m.values()].sort((a,b)=>b.t-a.t);
+  arr.length=0;all.forEach(x=>arr.push(x));
+  const days={};arr.forEach(x=>{(days[dk(x.t)]=days[dk(x.t)]||[]).push(x)});
+  for(const k in days){if((cnt[k]||0)<days[k].length)await dbx.doc(base+'/lists/'+kind+'/'+k).set({items:days[k]})}
+ }
+ saveLocal();renderHist();billList();kRender();
+}
+let loadedNo=null,loadedT=0,lastSig='';let billFlash=0,kFlash='';
+function curNo(){if(loadedNo&&sigNow()!==lastSig)loadedNo=null;return loadedNo||String(bills.length+1).padStart(4,'0')}
+/* ---------- Tabs ---------- */
+const tabs=[['calc','🧮 Calc'],['dash','📊 Dash'],['biz','🏪 Business'],['bill','🧾 Bill']];
+const tb=$('tabs');
+tabs.forEach(([k,l])=>{const b=document.createElement('button');const p=l.split(' ');b.innerHTML='<span class="ti">'+p[0]+'</span><small>'+p.slice(1).join(' ')+'</small>';b.dataset.k=k;b.onclick=()=>tab(k);tb.appendChild(b)});
+function tab(k){tabs.forEach(([x])=>{$('p-'+x).hidden=x!==k});const pe=$('p-'+k);pe.classList.remove('fin');void pe.offsetWidth;pe.classList.add('fin');[...tb.children].forEach(b=>b.classList.toggle('on',b.dataset.k===k));if(k==='dash'&&typeof dRender==='function'){dRender();kRender()}const ap=document.querySelector('.app');if(ap)ap.scrollTop=0}
+
+/* ---------- Business ---------- */
+const num=x=>parseFloat(x)||0;
+const R=x=>(+x).toLocaleString('en-IN',{maximumFractionDigits:2});
+const sh=(x,u)=>u?R(x)+' '+u:'₹'+R(x);
+const d=(a,b)=>b?a/b:0;
+const B=[
+{n:'Profit / Margin',i:'📈',f:[['cost','Kharid (cost) price','80'],['sell','Bechne ka price','100'],['q','Quantity','1']],c:v=>{const q=v.q||1;return[[['Profit',(v.sell-v.cost)*q],['Margin (sale par)',d(v.sell-v.cost,v.sell)*100,'%'],['Markup (cost par)',d(v.sell-v.cost,v.cost)*100,'%']],['Total sale',v.sell*q]]}},
+{n:'GST',i:'🧾',f:[['a','Amount','1000'],['r','GST %','18'],['m','Mode','',['GST jodo (add)','GST hatao (remove)']]],c:v=>{const b=v.m?d(v.a*100,100+v.r):v.a,g=v.m?v.a-b:v.a*v.r/100;return[[['Base amount',b],['CGST',g/2],['SGST',g/2],['Total GST',g]],['Final amount',b+g]]}},
+{n:'Discount',i:'🏷️',f:[['p','Price','1500'],['a','Discount %','10'],['b','Extra discount %','5']],c:v=>{const t=v.p*(1-v.a/100)*(1-v.b/100);return[[['Bachat',v.p-t]],['Pay karo',t]]}},
+{n:'General Store / Kirana',i:'🛒',f:[['mrp','MRP','50'],['buy','Kharid rate','40'],['dc','Customer ko discount %','5'],['q','Quantity','10']],c:v=>{const q=v.q||1,s=v.mrp*(1-v.dc/100);return[[['Bechne ka rate',s],['Profit / piece',s-v.buy],['Margin',d(s-v.buy,s)*100,'%'],['Total sale',s*q]],['Total profit',(s-v.buy)*q]]}},
+{n:'Mobile Repairing',i:'📱',f:[['part','Part ki cost (screen/battery)','1200'],['pm','Part par margin %','25'],['lab','Labour / service charge','300'],['g','GST % (nahi to 0)','0'],['adv','Advance liya','200']],c:v=>{const ps=v.part*(1+v.pm/100),sub=ps+v.lab,t=sub*(1+v.g/100);return[[['Part (customer ko)',ps],['Labour',v.lab],['Baaki (advance ke baad)',t-v.adv],['Aapka profit',ps-v.part+v.lab]],['Customer bill',t]]}},
+{n:'Recharge / CSP / Bank Point',i:'💳',f:[['n','Transactions','50'],['a','Average amount','500'],['c','Commission %','1']],c:v=>[[['Total volume',v.n*v.a],['Ek txn ki kamayi',v.a*v.c/100]],['Total kamayi',v.n*v.a*v.c/100]]},
+{n:'Medical Store',i:'💊',f:[['mrp','MRP (strip/piece)','100'],['dis','Discount %','10'],['q','Quantity','3']],c:v=>{const q=v.q||1,t=v.mrp*q;return[[['Total MRP',t],['Discount',t*v.dis/100]],['Customer pay karega',t*(1-v.dis/100)]]}},
+{n:'Dairy / Doodh',i:'🥛',f:[['l','Doodh (litre)','2'],['r','Rate per litre','60'],['days','Din (khali = 30)','30']],c:v=>{const dd=v.days||30;return[[['Roz ka',v.l*v.r]],['Total ('+dd+' din)',v.l*v.r*dd]]}},
+{n:'Sabzi / Fruit / Weight',i:'🥦',f:[['kg','Kilo','1'],['g','Gram','250'],['r','Rate per kg','60']],c:v=>{const w=v.kg+v.g/1000;return[[['Total weight',w,'kg']],['Price',w*v.r]]}},
+{n:'Jewellery / Sonar',i:'💍',f:[['w','Weight (gram)','10'],['r','Rate per 10 gram','75000'],['m','Making charge %','8']],c:v=>{const g=v.w*v.r/10,mk=g*v.m/100,gs=(g+mk)*0.03;return[[['Gold value',g],['Making',mk],['GST 3%',gs]],['Total',g+mk+gs]]}},
+{n:'Cloth / Tailor',i:'🧵',f:[['m','Meter (per piece)','2.5'],['r','Cloth rate per meter','300'],['p','Pieces','1'],['s','Silai per piece','500']],c:v=>{const p=v.p||1,c=v.m*v.r*p,s=v.s*p;return[[['Kapde ka',c],['Silai',s]],['Total',c+s]]}},
+{n:'Restaurant / Dhaba',i:'🍽️',f:[['b','Food bill','1000'],['g','GST %','5'],['s','Service charge %','0'],['p','Kitne log (split)','4']],c:v=>{const g=v.b*v.g/100,s=v.b*v.s/100,t=v.b+g+s;return[[['GST',g],['Service charge',s],['Per person',d(t,v.p||1)]],['Total bill',t]]}},
+{n:'Tiles / Paint / Flooring',i:'🧱',f:[['l','Length (ft)','12'],['w','Width (ft)','10'],['r','Rate per sq ft','45']],c:v=>[[['Area',v.l*v.w,'sq ft']],['Kharcha',v.l*v.w*v.r]]},
+{n:'Taxi / Transport',i:'🚕',f:[['km','Kilometer','120'],['r','Rate per km','12'],['w','Waiting (ghante)','1'],['wr','Waiting rate per ghanta','100'],['t','Toll / parking','150']],c:v=>[[['Km charge',v.km*v.r],['Waiting',v.w*v.wr],['Toll / parking',v.t]],['Total',v.km*v.r+v.w*v.wr+v.t]]},
+{n:'Salon / Parlour',i:'💇',f:[['s','Services ka total','800'],['p','Products','200'],['dc','Discount %','10']],c:v=>{const t=v.s+v.p;return[[['Subtotal',t],['Discount',t*v.dc/100]],['Total',t*(1-v.dc/100)]]}},
+{n:'Photocopy / Cyber Cafe',i:'🖨️',f:[['bw','B/W pages','100'],['br','B/W rate','2'],['c','Color pages','10'],['cr','Color rate','10'],['o','Other (form, online etc.)','50']],c:v=>[[['B/W',v.bw*v.br],['Color',v.c*v.cr],['Other',v.o]],['Total',v.bw*v.br+v.c*v.cr+v.o]]},
+{n:'Kabadi / Scrap',i:'♻️',f:[['w','Weight (kg)','25'],['r','Rate per kg','12'],['k','Kaat (dust/nami) %','2']],c:v=>{const w=v.w*(1-v.k/100);return[[['Net weight',w,'kg']],['Payout',w*v.r]]}},
+{n:'Petrol / Diesel',i:'⛽',f:[['l','Litre (ya khali)','10'],['a','Amount (ya khali)','1000'],['r','Rate per litre','100']],c:v=>{const l=v.l||d(v.a,v.r),a=v.l?v.l*v.r:v.a;return[[['Litre',l,'L']],['Amount',a]]}},
+{n:'Contractor / Electrician',i:'🛠️',f:[['wk','Mazdoor','4'],['dy','Din','5'],['w','Daily mazdoori','600'],['m','Material cost','5000'],['mg','Apna profit %','15']],c:v=>{const lab=v.wk*v.dy*v.w,sub=lab+v.m,pr=sub*v.mg/100;return[[['Labour',lab],['Material',v.m],['Aapka profit',pr]],['Customer quote',sub+pr]]}},
+{n:'Udhaar / Byaj',i:'📒',f:[['p','Mool (principal)','10000'],['r','Byaj % per mahina','2'],['mo','Mahine','6'],['t','Type','',['Simple byaj','Compound byaj']]],c:v=>{const i=v.t?v.p*(Math.pow(1+v.r/100,v.mo)-1):v.p*v.r*v.mo/100;return[[['Byaj',i]],['Kul rakam',v.p+i]]}},
+{n:'Thok / Wholesale',i:'📦',f:[['c','Cartons','5'],['pc','Piece per carton','24'],['cr','Carton rate','1200'],['sp','Bechne ka rate per piece','65']],c:v=>{const cp=d(v.cr,v.pc),n=v.c*v.pc;return[[['Cost per piece',cp],['Profit per piece',v.sp-cp],['Total pieces',n,'pcs']],['Total profit',(v.sp-cp)*n]]}}
+];
+const pb=$('p-biz');
+function bizHome(){
+ pb.innerHTML='<p class="hint">Apna business chuno:</p><div class="chips"></div>';
+ const c=pb.querySelector('.chips');
+ B.forEach(b=>{const e=document.createElement('button');e.innerHTML='<span>'+b.i+'</span>';e.append(b.n);e.onclick=()=>bizOpen(b);c.appendChild(e)});
+}
+function bizOpen(b){
+ pb.innerHTML='';
+ const back=document.createElement('button');back.className='pill';back.textContent='← Wapas';back.onclick=bizHome;
+ const h=document.createElement('h2');h.textContent=b.i+' '+b.n;
+ const form=document.createElement('div');form.className='form';
+ const out=document.createElement('div');out.className='out';
+ pb.append(back,h,form,out);
+ const els={};
+ b.f.forEach(([id,l,ph,opt])=>{
+  const w=document.createElement('label');w.append(l);
+  let i;
+  if(opt){i=document.createElement('select');opt.forEach((o,k)=>{const op=document.createElement('option');op.value=k;op.textContent=o;i.appendChild(op)})}
+  else{i=document.createElement('input');i.inputMode='decimal';i.placeholder=ph}
+  i.oninput=i.onchange=run;els[id]=i;w.appendChild(i);form.appendChild(w);
+ });
+ function line(l,x,u,cls){const r=document.createElement('div');r.className='row'+(cls||'');r.innerHTML='<span></span><b></b>';r.children[0].textContent=l;r.children[1].textContent=sh(x,u);out.appendChild(r)}
+ function run(){
+  const v={};for(const k in els)v[k]=num(els[k].value);
+  const [rows,tot]=b.c(v);
+  out.innerHTML='';
+  rows.forEach(([l,x,u])=>line(l,x,u));
+  line(tot[0],tot[1],tot[2],' tot');
+ }
+ run();
+}
+bizHome();
+
+/* ---------- Bill maker ---------- */
+const pbl=$('p-bill');
+pbl.innerHTML='<input id="cn" class="in" placeholder="Customer ka naam"><input id="cph" class="in" inputmode="numeric" maxlength="10" placeholder="Customer ka mobile number (SMS ke liye)"><p class="hint">Item, quantity, rate</p><div id="items"></div><button class="pill" id="add">+ Item</button><div class="form" style="display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:10px"><label>Discount %<input id="bd" inputmode="decimal" placeholder="0"></label><label>GST %<input id="bg" inputmode="decimal" placeholder="0"></label><label style="grid-column:1/3">Payment<select id="pm"><option>Cash</option><option>UPI</option><option>Card</option><option>Udhar</option></select></label></div><div class="out" id="bo"></div><div id="inv" class="paper"></div><textarea id="bt" class="hid" readonly rows="6"></textarea><button class="shr" id="shb">📤 Bill share karo (photo)</button><div class="acts"><a id="sms" href="#" target="_blank" rel="noopener">💬 SMS text</a><a id="wa" class="alt" href="#" target="_blank" rel="noopener">🟢 WhatsApp text</a><button id="cp">📋 Bill copy karo</button><button class="alt" id="nb">➕ Naya bill</button></div><div class="hint" id="bn"></div><p class="hint">Purane bills (kabhi delete nahi hote):</p><ul class="bh" id="bh"></ul>';
+let items=[{n:'',q:'',r:''}];
+function billRows(){
+ const c=$('items');c.innerHTML='';
+ items.forEach((it,k)=>{
+  const r=document.createElement('div');r.className='irow';
+  [['n','Item','text'],['q','Qty','decimal'],['r','Rate','decimal']].forEach(([f,p,m])=>{
+   const i=document.createElement('input');i.placeholder=p;i.value=it[f];if(m!=='text')i.inputMode=m;
+   i.oninput=()=>{it[f]=i.value;billCalc()};r.appendChild(i)});
+  const x=document.createElement('button');x.textContent='✕';x.className='x';
+  x.onclick=()=>{items.splice(k,1);if(!items.length)items.push({n:'',q:'',r:''});billRows();billCalc()};
+  r.appendChild(x);c.appendChild(r);
+ });
+}
+function billCalc(){
+ const amt=i=>(i.q===''?1:num(i.q))*num(i.r);
+ const sub=items.reduce((s,i)=>s+amt(i),0),dis=sub*num($('bd').value)/100,tx=(sub-dis)*num($('bg').value)/100,t=Math.round(sub-dis+tx);
+ const o=$('bo');o.innerHTML='';
+ [['Subtotal',sub],['Discount',-dis],['GST',tx],['Total',t]].forEach(([l,x],k)=>{
+  const r=document.createElement('div');r.className='row'+(k===3?' tot':'');r.innerHTML='<span></span><b></b>';
+  r.children[0].textContent=l;r.children[1].textContent=(x<0?'-':'')+sh(Math.abs(x));o.appendChild(r)});
+ let s=(profile&&profile.shop?profile.shop+'\n':'')+'Bill No: '+curNo()+'  '+new Date(loadedNo?loadedT:Date.now()).toLocaleDateString('en-IN')+'\n'+($('cn').value||'Customer')+'\n'+'------------------\n';
+ items.filter(i=>i.r).forEach(i=>{s+=(i.n||'Item')+'  '+(i.q===''?1:i.q)+' x '+R(num(i.r))+' = '+sh(amt(i))+'\n'});
+ s+='------------------\nSubtotal: '+sh(sub)+'\n';
+ if(dis)s+='Discount: -'+sh(dis)+'\n';
+ if(tx)s+='GST: '+sh(tx)+'\n';
+ s+='Payment: '+$('pm').value+'\n';s+='TOTAL: '+sh(t);
+ $('bt').value=s;inv();
+}
+$('add').onclick=()=>{items.push({n:'',q:'',r:''});billRows()};
+$('bd').oninput=$('bg').oninput=$('cn').oninput=billCalc;
+$('cp').onclick=async()=>{
+ const t=$('bt'),b=$('cp');saveBill();
+ try{await navigator.clipboard.writeText(t.value);b.textContent='✅ Copy ho gaya'}
+ catch(e){t.select();try{document.execCommand('copy')}catch(_){}b.textContent='Text select ho gaya, copy karlo'}
+ setTimeout(()=>b.textContent='📋 Bill copy karo',2000);
+};
+billRows();billCalc();
+const sigNow=()=>JSON.stringify([$('cn').value,$('cph').value,items.filter(i=>i.r),$('bd').value,$('bg').value,$('pm').value]);
+function saveBill(){
+ const its=items.filter(i=>i.r);
+ if(!its.length)return;
+ const s=sigNow();if(s===lastSig)return;lastSig=s;
+ const e={t:Date.now(),no:loadedNo||String(bills.length+1).padStart(4,'0'),name:$('cn').value,phone:$('cph').value,items:its.map(i=>({n:i.n,q:i.q,r:i.r})),bd:$('bd').value,bg:$('bg').value,text:$('bt').value};
+ const m=/TOTAL: (.*)$/.exec(e.text);e.total=m?m[1]:'';e.pay=$('pm').value;e.totalN=parseFloat((e.total||'').replace(/[^\d.]/g,''))||0;
+ billFlash=1;bills.unshift(e);loadedNo=e.no;loadedT=e.t;persist('bills');billList();inv();
+ if(e.pay==='Udhar'){if(e.totalN>0&&e.name.trim()){khata.unshift({t:Date.now(),c:e.name.trim(),p:custPhone(),k:'u',a:e.totalN,n:'Bill #'+e.no});persist('khata');kRender();$('bn').textContent='Udhar khata mein likh diya.'}else{$('bn').textContent='Udhar khata mein tabhi jayega jab customer ka naam likha ho.';shakeEl($('cn'))}}
+}
+function billList(){
+ const u=$('bh');u.innerHTML='';
+ bills.slice(0,100).forEach((b,k)=>{const bno=b.no||String(bills.length-k).padStart(4,'0');
+  const li=document.createElement('li');li.innerHTML='<span></span><b></b>';
+  li.children[0].textContent='#'+bno+' · '+new Date(b.t).toLocaleDateString('en-IN')+' · '+(b.name||b.phone||'Bill');
+  li.children[1].textContent=b.total||'';
+  li.onclick=()=>{$('cn').value=b.name||'';$('cph').value=b.phone||'';$('bd').value=b.bd||'';$('bg').value=b.bg||'';items=b.items.map(i=>({n:i.n,q:i.q,r:i.r}));if(!items.length)items=[{n:'',q:'',r:''}];$('pm').value=b.pay||'Cash';lastSig=sigNow();loadedNo=bno;loadedT=b.t;billRows();billCalc()};
+  if(billFlash&&k===0){li.classList.add('flash');billFlash=0}u.appendChild(li)});
+}
+function custPhone(){const p=$('cph').value.replace(/\D/g,'').slice(-10);return /^[6-9]\d{9}$/.test(p)?p:''}
+function wireSend(a,mk){a.onclick=e=>{
+ const p=custPhone();
+ if(!p){e.preventDefault();$('bn').textContent='Pehle customer ka 10 digit mobile number daalo.';shakeEl($('cph'));return}
+ saveBill();a.href=mk(p,$('bt').value);
+ $('bn').textContent='Bill save ho gaya. Agar app na khule to Bill copy karke bhej do.';
+}}
+wireSend($('sms'),(p,t)=>'sms:+91'+p+'?&body='+encodeURIComponent(t));
+wireSend($('wa'),(p,t)=>'https://wa.me/91'+p+'?text='+encodeURIComponent(t));
+$('nb').onclick=()=>{saveBill();items=[{n:'',q:'',r:''}];['cn','cph','bd','bg'].forEach(i=>{$(i).value=''});$('pm').value='Cash';lastSig='';loadedNo=null;$('bn').textContent='';billRows();billCalc()};
+function gate(){$('reg').hidden=!!profile;st();inv();lockCheck()}
+let regSig='';
+$('rb').onclick=()=>{
+ if(profile)return;
+ const n=$('rn').value.trim(),p=$('rp').value.replace(/\D/g,'').slice(-10);
+ if(!n){$('rm').textContent='Apna naam likho.';shakeEl($('rn'));return}
+ if(!/^[6-9]\d{9}$/.test(p)){$('rm').textContent='Sahi 10 digit mobile number daalo.';shakeEl($('rp'));return}
+ const sg=n+'|'+p+'|'+$('rs').value.trim();
+ if(regSig!==sg){regSig=sg;$('rm').textContent='Dhyan do: naam aur number register hone ke baad badal nahi sakte. Sahi hai to dobara Register dabao.';return}
+ profile={name:n,shop:$('rs').value.trim(),phone:p,t:Date.now()};
+ $('rm').textContent='';persist('profile');gate();billCalc();
+};
+$('st').onclick=()=>changePin();
+async function backup(){
+ try{const dl=await claude.use('downloads');if(!dl){st('Backup abhi available nahi');return}
+  await dl.save({filename:'calculator-backup-'+dk(Date.now())+'.json',data:JSON.stringify({profile,hist,bills,khata},null,1)})}catch(e){}
+}
+(async()=>{try{
+ if(!window.claude)return;
+ const [db,us]=await Promise.all([claude.use('db'),claude.use('user')]);
+ if(!db||!us)return;
+ uid=await us.id();if(!uid)return;
+ dbx=db;await cloudLoad();cloudReady=true;st(cloudBad?'📱 Sirf is phone par save':'☁️ Cloud save chalu');
+}catch(e){cloudBad=true;st('📱 Sirf is phone par save')}})();
+(function(){
+ const iv=$('intro'),f=$('ifl');
+ try{if(sessionStorage.getItem('intro')){iv.remove();return}sessionStorage.setItem('intro','1')}catch(e){}
+ if(profile&&profile.name)$('iname').textContent='🙏 Namaste, '+profile.name+(profile.shop?' • '+profile.shop:'');
+ ['+','−','×','÷','%','π','√','7','8','9','=','²'].forEach((s,i)=>{const e=document.createElement('i');e.textContent=s;e.style.left=((4+i*8)%94)+'%';e.style.animationDelay=(i*0.18)+'s';e.style.fontSize=(18+(i%4)*8)+'px';f.appendChild(e)});
+ const done=()=>{iv.classList.add('out');setTimeout(()=>iv.remove(),700)};
+ iv.onclick=done;setTimeout(done,3000);
+})();
+function inv(){
+ const box=$('inv');if(!box)return;
+ const no=curNo(),when=loadedNo?loadedT:Date.now();
+ const amt=i=>(i.q===''?1:num(i.q))*num(i.r),its=items.filter(i=>i.r);
+ const sub=its.reduce((s,i)=>s+amt(i),0),dis=sub*num($('bd').value)/100,tx=(sub-dis)*num($('bg').value)/100,raw=sub-dis+tx,t=Math.round(raw);
+ const E=(g,c,x)=>{const e=document.createElement(g);if(c)e.className=c;if(x!==undefined)e.textContent=x;return e};
+ const row=(l,v,c)=>{const r=E('div','tt'+(c||''));r.append(E('span','',l),E('span','',v));return r};
+ box.innerHTML='';
+ const h=E('div','ih');
+ h.append(E('div','ishop',(profile&&(profile.shop||profile.name))||'Aapki Dukaan'),E('div','',profile&&profile.phone?'Mob: '+profile.phone:''),E('div','itag','*** BILL / INVOICE ***'));
+ const m=E('div','im');m.append(E('span','','Bill No: '+no),E('span','',new Date(when).toLocaleDateString('en-IN')));
+ const c=E('div','ic');c.append(E('span','','Customer: '+($('cn').value.trim()||'-')),E('span','',$('cph').value.trim()));
+ const th=E('div','tr th');['#','Item','Qty','Rate','Amt'].forEach(x=>th.appendChild(E('span','',x)));
+ box.append(h,m,c,th);
+ if(!its.length)box.appendChild(E('div','ft','Item add karo...'));
+ its.forEach((i,k)=>{const r=E('div','tr');r.append(E('span','',String(k+1)),E('span','',i.n||'Item'),E('span','',i.q===''?'1':i.q),E('span','',R(num(i.r))),E('span','',R(amt(i))));box.appendChild(r)});
+ const tot=E('div','tots');tot.append(row('Subtotal',sh(sub)));
+ if(dis)tot.append(row('Discount ('+$('bd').value+'%)','-'+sh(dis)));
+ if(tx)tot.append(row('GST ('+$('bg').value+'%)',sh(tx)));
+ if(Math.abs(t-raw)>0.004)tot.append(row('Round off',(t-raw<0?'-':'+')+sh(Math.abs(t-raw))));tot.append(row('Payment',$('pm').value));tot.append(row('TOTAL',sh(t),' gt'));
+ box.append(tot,E('div','ft','Dhanyavaad! Phir aaiyega 🙏'),E('div','ft','Computer generated bill'));
+ if(its.length)box.appendChild(E('div','stamp '+($('pm').value==='Udhar'?'due':'paid'),$('pm').value==='Udhar'?'UDHAR':'PAID'));
+}
+/* ---------- Khata (udhar / jama) ---------- */
+const E2=(g,c,x)=>{const e=document.createElement(g);if(c)e.className=c;if(x!==undefined)e.textContent=x;return e};
+let kMap=new Map();const kOpen=new Set();
+$('p-khata').innerHTML='<div class="ksum"><div class="kc u"><small>Total Udhar</small><b id="kU"></b></div><div class="kc j"><small>Total Jama</small><b id="kJ"></b></div><div class="kc b"><small>Baaki (Udhar - Jama)</small><b id="kB"></b></div></div><div class="form"><label>Customer ka naam<input id="kn" list="kdl" autocomplete="off"></label><datalist id="kdl"></datalist><label>Mobile number (optional)<input id="kp" inputmode="numeric" maxlength="10"></label><label>Amount<input id="ka" inputmode="decimal" placeholder="500"></label><label>Note (optional)<input id="kt" placeholder="jaise: sugar, aata"></label></div><div class="acts"><button class="kred" id="ku">➕ Udhar diya</button><button class="kgrn" id="kj">💰 Jama mila</button></div><div class="hint" id="km">Galti ho to ulta entry likh do. Purana record delete nahi hota.</div><input id="ks" class="in" placeholder="🔍 Customer dhundo"><div id="kl2"></div>';
+function khataCalc(){
+ const g=new Map();let U=0,J=0;
+ khata.forEach(e=>{const k=e.c.trim().toLowerCase();let o=g.get(k);
+  if(!o){o={name:e.c.trim(),phone:'',u:0,j:0,es:[]};g.set(k,o)}
+  if(e.p&&!o.phone)o.phone=e.p;
+  if(e.k==='u'){o.u+=e.a;U+=e.a}else{o.j+=e.a;J+=e.a}
+  o.es.push(e)});
+ return{g:[...g.values()],U,J};
+}
+function kRender(){
+ if(!$('kU'))return;
+ const {g,U,J}=khataCalc();
+ kMap=new Map(g.map(o=>[o.name.toLowerCase(),o]));
+ $('kU').textContent=sh(U);$('kJ').textContent=sh(J);$('kB').textContent=sh(U-J);
+ const dl=$('kdl');dl.innerHTML='';g.forEach(o=>{const op=document.createElement('option');op.value=o.name;dl.appendChild(op)});
+ const q=$('ks').value.trim().toLowerCase(),box=$('kl2');box.innerHTML='';
+ g.filter(o=>!q||o.name.toLowerCase().includes(q)||o.phone.includes(q)).sort((a,b)=>(b.u-b.j)-(a.u-a.j)).forEach(o=>{
+  const bal=o.u-o.j,k=o.name.toLowerCase();
+  const card=E2('div','kcard'),top=E2('div','ktop'),l=E2('div','');
+  l.append(E2('b','',o.name),E2('small','',o.phone?'  '+o.phone:''));
+  top.append(l,E2('div','kbal '+(bal>0?'red':bal<0?'grn':''),sh(Math.abs(bal))+(bal>0?' baaki':bal<0?' advance':'')));
+  top.onclick=()=>{if(kOpen.has(k))kOpen.delete(k);else kOpen.add(k);kRender()};
+  card.append(top,E2('div','ksub','Udhar '+sh(o.u)+'  •  Jama '+sh(o.j)));
+  if(kOpen.has(k)){
+   o.es.forEach(e=>{const r=E2('div','kr');
+    r.append(E2('span','',new Date(e.t).toLocaleDateString('en-IN')+' · '+(e.k==='u'?'Udhar':'Jama')+(e.n?' - '+e.n:'')),E2('b',e.k==='u'?'red':'grn',(e.k==='u'?'+':'-')+sh(e.a)));card.appendChild(r)});
+   if(o.phone&&bal>0){
+    const msg='Namaste '+o.name+', '+((profile&&profile.shop)||'dukaan')+' mein aapka '+sh(bal)+' udhar baaki hai. Kripya jald jama karein. Dhanyavaad.';
+    const ac=E2('div','acts'),s=E2('a','','💬 SMS yaad dilao'),w=E2('a','alt','🟢 WhatsApp');
+    s.href='sms:+91'+o.phone+'?&body='+encodeURIComponent(msg);w.href='https://wa.me/91'+o.phone+'?text='+encodeURIComponent(msg);
+    [s,w].forEach(a=>{a.target='_blank';a.rel='noopener'});ac.append(s,w);card.appendChild(ac);
+   }
+  }
+  if(kFlash===k){card.classList.add('flash');kFlash=''}box.appendChild(card)});
+}
+function kAdd(kind){
+ const c=$('kn').value.trim(),a=num($('ka').value),p=$('kp').value.replace(/\D/g,'').slice(-10);
+ if(!c){$('km').textContent='Customer ka naam likho.';shakeEl($('kn'));return}
+ if(a<=0){$('km').textContent='Sahi amount daalo.';shakeEl($('ka'));return}
+ if($('kp').value&&!/^[6-9]\d{9}$/.test(p)){$('km').textContent='Mobile number 10 digit ka daalo ya khali chhodo.';shakeEl($('kp'));return}
+ khata.unshift({t:Date.now(),c:c,p:p,k:kind,a:a,n:$('kt').value.trim()});kFlash=c.toLowerCase();
+ persist('khata');
+ ['kn','kp','ka','kt'].forEach(i=>{$(i).value=''});
+ $('km').textContent=(kind==='u'?'Udhar':'Jama')+' likh liya: '+c+' • '+sh(a);
+ kRender();
+}
+$('sti').onclick=()=>{const s=$('st');s.style.display=s.style.display==='none'?'':'none'};
+$('ku').onclick=()=>kAdd('u');$('kj').onclick=()=>kAdd('j');
+$('ks').oninput=kRender;
+$('kn').oninput=()=>{const o=kMap.get($('kn').value.trim().toLowerCase());if(o&&o.phone&&!$('kp').value)$('kp').value=o.phone};
+kRender();
+/* ---------- Bill share as photo ---------- */
+function billData(){
+ const amt=i=>(i.q===''?1:num(i.q))*num(i.r),its=items.filter(i=>i.r);
+ const sub=its.reduce((s,i)=>s+amt(i),0),dis=sub*num($('bd').value)/100,tx=(sub-dis)*num($('bg').value)/100,raw=sub-dis+tx;
+ return{amt:amt,its:its,sub:sub,dis:dis,tx:tx,raw:raw,t:Math.round(raw),no:curNo(),when:loadedNo?loadedT:Date.now(),name:$('cn').value.trim(),phone:$('cph').value.trim(),pay:$('pm').value};
+}
+function billCanvas(){
+ const D=billData(),S=2,W=600,H0=700+Math.max(D.its.length,1)*30;
+ const big=document.createElement('canvas');big.width=W*S;big.height=H0*S;
+ const c=big.getContext('2d');c.scale(S,S);
+ const F='Arial, Helvetica, sans-serif';
+ c.fillStyle='#fff';c.fillRect(0,0,W,H0);c.fillStyle='#ff9f0a';c.fillRect(0,0,W,10);
+ const T=(x,px,py,f,col,al)=>{c.font=f;c.fillStyle=col||'#111';c.textAlign=al||'left';c.fillText(x,px,py)};
+ const fit=(x,mw)=>{c.font='15px '+F;let s=String(x);while(s.length>1&&c.measureText(s).width>mw)s=s.slice(0,-1);return s};
+ const dash=py=>{c.strokeStyle='#777';c.setLineDash([6,4]);c.lineWidth=1.5;c.beginPath();c.moveTo(24,py);c.lineTo(W-24,py);c.stroke();c.setLineDash([])};
+ let y=52;
+ T(((profile&&(profile.shop||profile.name))||'Aapki Dukaan').toUpperCase(),W/2,y,'bold 26px '+F,'#111','center');y+=24;
+ if(profile&&profile.phone){T('Mob: '+profile.phone,W/2,y,'15px '+F,'#444','center');y+=22}
+ T('*** BILL / INVOICE ***',W/2,y+4,'bold 14px '+F,'#111','center');y+=22;dash(y);y+=26;
+ T('Bill No: '+D.no,24,y,'bold 15px '+F);T(new Date(D.when).toLocaleDateString('en-IN'),W-24,y,'15px '+F,'#111','right');y+=26;
+ T('Customer: '+(D.name||'-'),24,y,'15px '+F);if(D.phone)T(D.phone,W-24,y,'15px '+F,'#111','right');y+=14;dash(y);y+=24;
+ const B='bold 14px '+F;
+ T('#',24,y,B);T('Item',50,y,B);T('Qty',350,y,B,'#111','right');T('Rate',450,y,B,'#111','right');T('Amount',W-24,y,B,'#111','right');y+=10;dash(y);y+=24;
+ D.its.forEach((i,k)=>{const N='15px '+F;T(String(k+1),24,y,N);T(fit(i.n||'Item',230),50,y,N);T(i.q===''?'1':String(i.q),350,y,N,'#111','right');T(R(num(i.r)),450,y,N,'#111','right');T(R(D.amt(i)),W-24,y,N,'#111','right');y+=30});
+ if(!D.its.length){T('Item add karo...',W/2,y,'15px '+F,'#777','center');y+=30}
+ dash(y);y+=26;
+ const L=(a,b)=>{T(a,24,y,'15px '+F);T(b,W-24,y,'15px '+F,'#111','right');y+=26};
+ L('Subtotal',sh(D.sub));if(D.dis)L('Discount','-'+sh(D.dis));if(D.tx)L('GST',sh(D.tx));
+ if(Math.abs(D.t-D.raw)>0.004)L('Round off',(D.t-D.raw<0?'-':'+')+sh(Math.abs(D.t-D.raw)));
+ L('Payment',D.pay);
+ dash(y-8);y+=14;
+ T('TOTAL',24,y,'bold 24px '+F);T(sh(D.t),W-24,y,'bold 24px '+F,'#111','right');y+=16;dash(y);y+=34;
+ T('Dhanyavaad! Phir aaiyega',W/2,y,'15px '+F,'#444','center');y+=22;
+ T('Computer generated bill',W/2,y,'12px '+F,'#777','center');
+ if(D.its.length){c.save();c.translate(W-130,y-100);c.rotate(-0.25);const u=D.pay==='Udhar';c.strokeStyle=u?'#dc2626':'#16a34a';c.fillStyle=c.strokeStyle;c.lineWidth=4;c.globalAlpha=0.8;c.strokeRect(-60,-22,120,44);c.font='bold 26px '+F;c.textAlign='center';c.fillText(u?'UDHAR':'PAID',0,9);c.restore()}
+ const out=document.createElement('canvas');out.width=W*S;out.height=(y+26)*S;out.getContext('2d').drawImage(big,0,0);
+ return out;
+}
+async function shareBill(){
+ const bn=$('bn');
+ if(!items.some(i=>i.r)){bn.textContent='Pehle kam se kam ek item aur rate daalo.';shakeEl(document.querySelector('#items .irow'));return}
+ saveBill();
+ const D=billData(),cv=billCanvas(),fn='Bill-'+D.no+'.png';
+ const blob=await new Promise(r=>cv.toBlob(r,'image/png'));
+ if(!blob){bn.textContent='Bill ki photo nahi ban payi.';return}
+ try{const f=new File([blob],fn,{type:'image/png'});if(navigator.canShare&&navigator.canShare({files:[f]})){await navigator.share({files:[f],title:'Bill '+D.no});showCheck();return}}catch(e){if(e&&e.name==='AbortError')return}
+ try{const dl=await claude.use('downloads');if(dl){await dl.save({filename:fn,data:blob});showCheck();bn.textContent='Bill ki photo save ho gayi. Ab use WhatsApp ya SMS mein bhej do.';return}}catch(e){}
+ bn.textContent='Is phone par seedha share nahi ho paya. WhatsApp text wala button use karo.';
+}
+$('shb').onclick=shareBill;$('pm').onchange=billCalc;
+/* ---------- Dashboard (share market style) ---------- */
+const dayStart=t=>{const d=new Date(t);d.setHours(0,0,0,0);return d.getTime()};
+const bTot=b=>b.totalN!=null?b.totalN:(parseFloat((b.total||'').replace(/[^\d.]/g,''))||0);
+const sales=(a,z)=>bills.filter(x=>x.t>=a&&x.t<z).reduce((s,x)=>s+bTot(x),0);
+let dRange=30;
+$('p-dash').innerHTML='<div class="tick"><div class="trk" id="trk"></div></div><div class="dh"><small>BIKRI (SALES)</small><div class="dv" id="dv"></div><div class="dchg" id="dc"></div></div><svg id="dsvg" viewBox="0 0 340 150"></svg><div class="chips2" id="drg"></div><div class="dgrid" id="dg"></div><h3 class="dt">UDHAR VS JAMA</h3><div id="dub"></div><h3 class="dt">WATCHLIST: SABSE ZYADA BAAKI</h3><div id="dw1"></div><h3 class="dt">WATCHLIST: TOP BIKNE WALE ITEMS</h3><div id="dw2"></div><p class="hint">Ye aapke apne bills aur khata ka data hai. Live share market ke bhav nahi hain.</p>';
+const kh=$('p-khata');kh.hidden=false;
+const khd=E2('h3','dt','📒 KHATA: UDHAR / JAMA');khd.style.marginTop='28px';
+$('p-dash').append(khd,kh);
+[['7D',7],['1M',30],['3M',90],['1Y',365]].forEach(([l,n])=>{const b=E2('button','',l);b.dataset.n=n;b.onclick=()=>{dRange=n;dRender()};$('drg').appendChild(b)});
+function dRender(){
+ const today=dayStart(Date.now()),DD=864e5;
+ const rng=(a,b)=>sales(today-a*DD,today-b*DD),cnt=(a,b)=>bills.filter(x=>x.t>=today-a*DD&&x.t<today-b*DD).length;
+ const chg=(c,p)=>{const v=p?(c-p)/p*100:(c?100:0);return{v:v,up:v>=0}};
+ const tg=g=>(g.up?'\u25b2 ':'\u25bc ')+Math.abs(g.v).toFixed(1)+'%';
+ const n=dRange,pts=[];
+ for(let i=n-1;i>=0;i--){const a=today-i*DD;pts.push(sales(a,a+DD))}
+ const cur=pts.reduce((a,b)=>a+b,0),prv=sales(today-(2*n-1)*DD,today-(n-1)*DD),g=chg(cur,prv);
+ const col=g.up?'#16a34a':'#dc2626',mx=Math.max(...pts,1),W=340,H=150,P=8;
+ const xy=pts.map((v,i)=>[P+i*(W-2*P)/Math.max(n-1,1),H-P-(v/mx)*(H-2*P-12)]);
+ const ln=xy.map((p,i)=>(i?'L':'M')+p[0].toFixed(1)+' '+p[1].toFixed(1)).join(' ');
+ const last=xy[xy.length-1];
+ $('dsvg').innerHTML='<defs><linearGradient id="dgr" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="'+col+'" stop-opacity=".35"/><stop offset="1" stop-color="'+col+'" stop-opacity="0"/></linearGradient></defs>'+[0.25,0.5,0.75].map(f=>'<line x1="0" x2="'+W+'" y1="'+(H*f)+'" y2="'+(H*f)+'" stroke="#e5e7eb" stroke-dasharray="3 4"/>').join('')+'<path d="'+ln+' L'+last[0].toFixed(1)+' '+H+' L'+xy[0][0].toFixed(1)+' '+H+' Z" fill="url(#dgr)" class="ca"/><path d="'+ln+'" fill="none" stroke="'+col+'" stroke-width="2.2" stroke-linejoin="round" pathLength="1" class="cl"/><circle cx="'+last[0].toFixed(1)+'" cy="'+last[1].toFixed(1)+'" r="4" fill="'+col+'" class="cd"/>';
+ const sv=$('dsvg');sv.classList.remove('drawing');void sv.getBoundingClientRect();sv.classList.add('drawing');
+ $('dv').textContent=sh(cur);
+ const dc=$('dc');dc.textContent=tg(g)+'  pichhle '+n+' din ke muqable';dc.className='dchg '+(g.up?'up':'dn');
+ [...$('drg').children].forEach(b=>b.classList.toggle('on',+b.dataset.n===n));
+ const cards=[['AAJ KI BIKRI',rng(0,-1),chg(rng(0,-1),rng(1,0)),0],['7 DIN KI BIKRI',rng(6,-1),chg(rng(6,-1),rng(13,6)),0],['30 DIN KI BIKRI',rng(29,-1),chg(rng(29,-1),rng(59,29)),0],['BILLS (30 DIN)',cnt(29,-1),chg(cnt(29,-1),cnt(59,29)),1]];
+ const dg=$('dg');dg.innerHTML='';
+ cards.forEach(([l,v,c,isN])=>{const d=E2('div','dcard');d.append(E2('small','',l),E2('b','',isN?String(v):sh(v)),E2('span',c.up?'up':'dn',tg(c)));dg.appendChild(d)});
+ const K=khataCalc(),tt=(K.U+K.J)||1;
+ const trk=$('trk');trk.innerHTML='';
+ const tk=[['AAJ',cards[0][1],cards[0][2]],['7 DIN',cards[1][1],cards[1][2]],['30 DIN',cards[2][1],cards[2][2]],['UDHAR',K.U,null],['JAMA',K.J,null],['BAAKI',K.U-K.J,null]];
+ for(let r=0;r<2;r++)tk.forEach(([l,v,c])=>{const s=E2('span','',l+' '+sh(v));if(c){const x=E2('i',c.up?'g':'r',tg(c));x.style.fontStyle='normal';x.style.marginLeft='6px';s.appendChild(x)}trk.appendChild(s)});
+ const ub=$('dub');ub.innerHTML='';
+ [['Udhar diya',K.U,'#dc2626'],['Jama mila',K.J,'#16a34a']].forEach(([l,v,cl])=>{const r=E2('div','dr');r.append(E2('span','',l),E2('b','',sh(v)));const b=E2('div','bar'),i=E2('i','');i.style.width=(v/tt*100)+'%';i.style.background=cl;b.appendChild(i);ub.append(r,b)});
+ const w1=$('dw1');w1.innerHTML='';
+ const dues=K.g.filter(o=>o.u-o.j>0).sort((a,b)=>(b.u-b.j)-(a.u-a.j)).slice(0,5);
+ if(!dues.length)w1.appendChild(E2('p','hint','Abhi kisi ka baaki nahi.'));
+ dues.forEach(o=>{const r=E2('div','wl'),l=E2('div','');l.append(E2('span','nm',o.name),E2('small','','Udhar '+sh(o.u)+' \u00b7 Jama '+sh(o.j)));r.append(l,E2('span','pill2 r','\u25bc '+sh(o.u-o.j)));w1.appendChild(r)});
+ const m=new Map();let all=0;
+ bills.forEach(b=>(b.items||[]).forEach(i=>{const q=i.q===''?1:num(i.q),a=q*num(i.r),nm=(i.n||'Item').trim(),k=nm.toLowerCase(),o=m.get(k)||{n:nm,q:0,a:0};o.q+=q;o.a+=a;m.set(k,o);all+=a}));
+ const w2=$('dw2');w2.innerHTML='';
+ const top=[...m.values()].sort((a,b)=>b.a-a.a).slice(0,5);
+ if(!top.length)w2.appendChild(E2('p','hint','Bill banao, yahan top items dikhenge.'));
+ top.forEach(o=>{const r=E2('div','wl'),l=E2('div','');l.append(E2('span','nm',o.n),E2('small','','Qty '+R(o.q)));r.append(l,E2('span','pill2 g',sh(o.a)+' \u00b7 '+(all?Math.round(o.a/all*100):0)+'%'));w2.appendChild(r)});
+}
+$('cph').oninput=inv;
+/* ---------- PIN lock ---------- */
+let pin=null,unlocked=false,lockMode='',buf='',first='',hidAt=0,chg=false;
+try{pin=JSON.parse(localStorage.getItem('calc-pin')||'null')}catch(e){}
+function savePin(){try{localStorage.setItem('calc-pin',JSON.stringify(pin))}catch(e){}}
+const pinFail=()=>{try{return JSON.parse(localStorage.getItem('calc-pinfail')||'{}')}catch(e){return{}}};
+async function hp(p,s){
+ const x=s+':'+p;
+ try{const b=await crypto.subtle.digest('SHA-256',new TextEncoder().encode(x));return [...new Uint8Array(b)].map(v=>v.toString(16).padStart(2,'0')).join('')}
+ catch(e){let h=5381;for(let i=0;i<x.length;i++)h=((h<<5)+h+x.charCodeAt(i))|0;return 'w'+h}
+}
+const lp=$('lp');
+['1','2','3','4','5','6','7','8','9','','0','\u232b'].forEach(k=>{const b=document.createElement('button');if(!k){b.className='nb';b.disabled=true}else{b.textContent=k;b.onclick=()=>lKey(k)}lp.appendChild(b)});
+function dots(){[...$('ld').children].forEach((d,i)=>d.classList.toggle('on',i<buf.length))}
+function waitLeft(){const f=pinFail();return Math.max(0,Math.ceil(((f.u||0)-Date.now())/1000))}
+function bad(m){const l=$('lm');l.className='lmsg err';l.textContent=m;const d=$('ld');d.classList.remove('shake');void d.offsetWidth;d.classList.add('shake')}
+function lText(keep){
+ $('lt').textContent={enter:'PIN daalo',chg0:'Purana PIN daalo',set1:'Naya 4 digit PIN banao',set2:'PIN dobara daalo'}[lockMode];
+ if(!keep){$('lm').className='lmsg';$('lm').textContent={enter:'App kholne ke liye apna PIN daalo.',chg0:'PIN badalne ke liye pehle purana PIN daalo.',set1:'Ye PIN har baar app kholte waqt maanga jayega. Bhoolna mat.',set2:'Wahi PIN ek baar aur daalo.'}[lockMode]}
+ $('lf').hidden=!(lockMode==='enter'||chg);
+ $('lf').textContent=chg?'Raddh karo':'PIN bhul gaye?';
+}
+function lKey(k){
+ const w=waitLeft();
+ if(w>0){bad('Ruko, '+w+' second baad koshish karo.');return}
+ if(k==='\u232b')buf=buf.slice(0,-1);else if(buf.length<4)buf+=k;
+ dots();
+ if(buf.length===4)setTimeout(lDone,120);
+}
+async function lDone(){
+ const pw=buf;buf='';dots();
+ if(lockMode==='set1'){first=pw;lockMode='set2';lText();return}
+ if(lockMode==='set2'){
+  if(pw!==first){first='';lockMode='set1';lText(true);bad('PIN match nahi hua. Dobara banao.');return}
+  const s=Math.random().toString(36).slice(2)+Date.now().toString(36);
+  pin={s:s,h:await hp(pw,s)};savePin();persist('pin');
+  try{localStorage.removeItem('calc-pinfail')}catch(e){}
+  chg=false;unlocked=true;lockMode='';$('lock').hidden=true;return;
+ }
+ if(await hp(pw,pin.s)===pin.h){
+  try{localStorage.removeItem('calc-pinfail')}catch(e){}
+  if(lockMode==='chg0'){lockMode='set1';lText();return}
+  unlocked=true;lockMode='';$('lock').hidden=true;return;
+ }
+ const f=pinFail(),n=(f.n||0)+1,w=n>=10?300:n>=5?30:0;
+ try{localStorage.setItem('calc-pinfail',JSON.stringify({n:n,u:w?Date.now()+w*1000:0}))}catch(e){}
+ bad(w?'Bahut galat koshish. '+w+' second ruko.':'Galat PIN. Dobara koshish karo.');
+}
+function lockCheck(){
+ const L=$('lock');
+ if(chg)return;
+ if(!profile){L.hidden=true;return}
+ const m=!pin?'set1':!unlocked?'enter':'';
+ if(!m){L.hidden=true;return}
+ if(L.hidden||lockMode!==m){lockMode=m;buf='';first='';dots();lText();L.hidden=false}
+}
+function changePin(){if(!profile||!pin)return;chg=true;lockMode='chg0';buf='';first='';dots();lText();$('lock').hidden=false}
+$('lf').onclick=()=>{
+ if(chg){chg=false;lockMode='';$('lock').hidden=true;return}
+ if(dbx&&cloudReady&&!cloudBad){pin=null;try{localStorage.removeItem('calc-pin')}catch(e){}lockMode='set1';buf='';first='';dots();lText();bad('Cloud account se pehchaan ho gayi. Naya PIN banao.')}
+ else bad('PIN reset ke liye cloud chalu hona chahiye (claude.ai account se kholo). Abhi reset nahi ho sakta.');
+};
+document.addEventListener('visibilitychange',()=>{if(document.hidden)hidAt=Date.now();else if(pin&&hidAt&&Date.now()-hidAt>30000){unlocked=false;lockCheck()}});
+/* ---------- Bottom sheet: drag, spring, swipe to dismiss ---------- */
+const shEl=$('sheet'),shBg=$('sh-bg'),shHd=$('shh');
+let sPend=0,sY=0,sV=0,sRaf=0,sH=0,sOpen=false,sOff=0,sLY=0,sLT=0;
+const RM=window.matchMedia&&matchMedia('(prefers-reduced-motion:reduce)').matches;
+$('sbody').appendChild(document.querySelector('.hist'));
+function sRender(){shEl.style.transform='translateY('+sY+'px)';shBg.style.opacity=sH?Math.max(0,Math.min(1,1-sY/sH)):0}
+function sSpring(to,done){
+ cancelAnimationFrame(sRaf);shEl.style.willChange='transform';
+ if(RM){sY=to;sV=0;sRender();shEl.style.willChange='';if(done)done();return}
+ let t0=performance.now();
+ const f=t=>{const dt=Math.min((t-t0)/1000,1/30);t0=t;
+  sV+=(-300*(sY-to)-30*sV)*dt;sY+=sV*dt;sRender();
+  if(Math.abs(sY-to)<0.5&&Math.abs(sV)<8){sY=to;sV=0;sRender();shEl.style.willChange='';if(done)done();return}
+  sRaf=requestAnimationFrame(f)};
+ sRaf=requestAnimationFrame(f);
+}
+function openSheet(){
+ const was=shEl.hidden;
+ sOpen=true;shEl.hidden=false;shBg.hidden=false;
+ sH=shEl.offsetHeight||400;
+ if(was){sY=sH;sV=0}
+ sRender();sSpring(0);try{shEl.focus({preventScroll:true})}catch(e){}
+}
+function closeSheet(){
+ sOpen=false;sH=shEl.offsetHeight||sH;
+ sSpring(sH,()=>{if(!sOpen){shEl.hidden=true;shBg.hidden=true;try{$('hbtn').focus({preventScroll:true})}catch(e){}}});
+}
+shHd.onpointerdown=e=>{cancelAnimationFrame(sRaf);shEl.style.willChange='transform';shHd.setPointerCapture(e.pointerId);sOff=e.clientY-sY;sLY=e.clientY;sLT=e.timeStamp;sV=0};
+shHd.onpointermove=e=>{
+ if(!shHd.hasPointerCapture(e.pointerId))return;
+ const y=e.clientY-sOff;sY=y<0?y/4:y;
+ const dt=e.timeStamp-sLT;if(dt>0)sV=(e.clientY-sLY)/dt*1000;
+ sLY=e.clientY;sLT=e.timeStamp;if(!sPend){sPend=1;requestAnimationFrame(()=>{sPend=0;sRender()})}
+};
+shHd.onpointerup=shHd.onpointercancel=e=>{
+ if(shHd.hasPointerCapture(e.pointerId))shHd.releasePointerCapture(e.pointerId);
+ if(e.timeStamp-sLT>80)sV=0;
+ if(sY+sV*0.2>sH*0.4)closeSheet();else{sOpen=true;sSpring(0)}
+};
+shBg.onclick=closeSheet;
+$('hbtn').onclick=openSheet;
+document.addEventListener('keydown',e=>{if(e.key==='Escape'&&sOpen)closeSheet()});
+function shakeEl(el){if(!el)return;el.classList.remove('shk');void el.offsetWidth;el.classList.add('shk');try{if(/^(INPUT|SELECT)$/.test(el.tagName))el.focus()}catch(e){}}
+function showCheck(){
+ const d=document.createElement('div');d.className='chk';
+ d.innerHTML='<svg viewBox="0 0 52 52"><circle cx="26" cy="26" r="24"/><path d="M14 27l8 8 16-17"/></svg>';
+ document.body.appendChild(d);setTimeout(()=>d.remove(),1100);
+}
+billList();gate();
+tab('calc');
+</script>
+</body>
+</html>
