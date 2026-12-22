@@ -3,20 +3,11 @@ import 'package:flutter/material.dart';
 import 'package:webview_flutter/webview_flutter.dart';
 
 void main() {
-  runApp(const CalculatorApp());
-}
-
-class CalculatorApp extends StatelessWidget {
-  const CalculatorApp({super.key});
-
-  @override
-  Widget build(BuildContext context) {
-    return const MaterialApp(
-      debugShowCheckedModeBanner: false,
-      title: 'Smart Calculator',
-      home: CalculatorHome(),
-    );
-  }
+  WidgetsFlutterBinding.ensureInitialized();
+  runApp(const MaterialApp(
+    debugShowCheckedModeBanner: false,
+    home: CalculatorHome(),
+  ));
 }
 
 class CalculatorHome extends StatefulWidget {
@@ -32,8 +23,10 @@ class _CalculatorHomeState extends State<CalculatorHome> {
   @override
   void initState() {
     super.initState();
+
     controller = WebViewController()
       ..setJavaScriptMode(JavaScriptMode.unrestricted)
+      ..setBackgroundColor(Colors.white)
       ..loadFlutterAsset('Smart Calculator (7).html');
   }
 
@@ -46,4 +39,3 @@ class _CalculatorHomeState extends State<CalculatorHome> {
     );
   }
 }
-
