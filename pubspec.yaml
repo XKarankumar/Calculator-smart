@@ -20,4 +20,7 @@ flutter:
   uses-material-design: true
   assets:
     - Smart Calculator (7).html
-
+flutter:
+  uses-material-design: true
+  assets:
+    - assets/
